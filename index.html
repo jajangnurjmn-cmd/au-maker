@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#3c3f41">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro WA AU Maker - Ultimate Version</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #2b2b2b;
+            --panel-bg: #3c3f41;
+            --wa-green: #dcf8c6; 
+            --wa-white: #ffffff; 
+            --text-light: #e0e0e0;
+            --text-dark: #1a1a1a;
+            --glossy-dark: linear-gradient(to bottom, #5a5c5e, #2e3032);
+            --glossy-red: linear-gradient(to bottom, #d32f2f, #9a0007);
+            --glossy-blue: linear-gradient(to bottom, #1976d2, #004ba0);
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body { margin: 0; padding: 15px; background-color: var(--bg-dark); height: 100vh; display: flex; gap: 15px; color: var(--text-light); }
+
+        .column {
+            background-color: var(--panel-bg); border: 2px solid #1e1e1e; border-radius: 12px; padding: 15px; 
+            display: flex; flex-direction: column; box-shadow: 0 4px 6px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.2);
+        }
+        .col-left { flex: 1.2; overflow-y: auto; }
+        .col-mid { flex: 2; overflow-y: auto; }
+        .col-right { flex: 2; display: flex; flex-direction: column; align-items: center; }
+
+        h2 { margin-top: 0; font-size: 1.1rem; border-bottom: 2px groove #555; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
+
+        button {
+            background: var(--glossy-dark); color: var(--text-light); border: 1px solid #111;
+            padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.5); transition: all 0.1s; font-size: 0.85rem; text-shadow: 1px 1px 1px black;
+        }
+        button:active { transform: translateY(2px); box-shadow: none; }
+        button.action-btn { padding: 4px 8px; font-size: 0.75rem; margin-left: 5px; }
+        button.btn-red { background: var(--glossy-red); }
+        button.btn-blue { background: var(--glossy-blue); }
+
+        .form-group { margin-bottom: 12px; background: #2a2c2d; padding: 10px; border-radius: 8px; border: 1px solid #111; }
+        label { display: block; margin-bottom: 5px; font-size: 0.85rem; font-weight: bold; color: #aaa; }
+        input[type="text"], textarea, select {
+            width: 100%; padding: 8px; background-color: #1e1e1e; color: var(--text-light); border: 1px solid #555; border-radius: 4px;
+        }
+        textarea { resize: vertical; height: 60px; }
+
+        /* MANAJEMEN FOLDER STYLE */
+        .project-item { background: #222; border: 1px solid #444; border-radius: 6px; margin-bottom: 10px; overflow: hidden; }
+        .project-header { background: var(--glossy-dark); padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 0.9rem; border-bottom: 1px solid #111;}
+        .chapter-list { padding: 5px; background: #2a2a2a; }
+        .chapter-item { 
+            padding: 8px; margin: 3px 0; background: #333; border-radius: 4px; border: 1px solid #444; 
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 0.85rem;
+        }
+        .chapter-item:hover { background: #444; }
+        .chapter-item.active { border-left: 4px solid #4CAF50; background: #3a4a3a; }
+
+        /* AREA CAPTURE - IG Portrait */
+        .capture-area {
+            width: 360px; height: 450px; background-color: #efeae2;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            border: 2px solid #111; display: flex; flex-direction: column; position: relative; overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .wa-header { background-color: #075e54; color: white; padding: 10px 15px; display: flex; align-items: center; gap: 10px; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .wa-avatar { width: 35px; height: 35px; background: #ccc; border-radius: 50%; }
+        .wa-name { font-weight: bold; font-size: 1rem; }
+        .chat-messages { flex-grow: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .wa-footer { background-color: #f0f0f0; padding: 8px 10px; display: flex; align-items: center; gap: 10px; z-index: 10; }
+        .wa-input-fake { flex-grow: 1; background: white; border-radius: 20px; padding: 8px 15px; color: #888; font-size: 0.85rem; border: none; }
+
+        .bubble { max-width: 75%; padding: 6px 10px; border-radius: 8px; color: var(--text-dark); font-size: 0.9rem; line-height: 1.4; box-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
+        .bubble .sender-name { font-size: 0.75rem; font-weight: bold; margin-bottom: 2px; color: #d66422; }
+        .bubble.left { align-self: flex-start; background: var(--wa-white); border-top-left-radius: 0; }
+        .bubble.right { align-self: flex-end; background: var(--wa-green); border-top-right-radius: 0; }
+        .chat-divider { align-self: center; background: #e1f3fb; color: #555; font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; margin: 5px 0; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+        
+        .overlay-disabled { position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.7); z-index: 100; display: flex; justify-content: center; align-items: center; text-align: center; font-weight: bold; border-radius: 10px;}
+        .col-mid { position: relative; }
+    </style>
+</head>
+<body>
+
+    <!-- KOLOM KIRI: DAFTAR NASKAH -->
+    <div class="column col-left">
+        <h2>Daftar Naskah <button onclick="addProject()" class="btn-blue">+ Proyek</button></h2>
+        <div id="projectContainer">
+            <!-- Render dari JavaScript -->
+        </div>
+    </div>
+
+    <!-- KOLOM TENGAH: EDITOR -->
+    <div class="column col-mid" id="editorCol">
+        <div class="overlay-disabled" id="editorOverlay">Pilih atau Buat Chapter di Kolom Kiri<br>Untuk Mulai Menulis</div>
+        
+        <h2>Editor Chat <button onclick="clearChat()" class="action-btn btn-red">Kosongkan Obrolan</button></h2>
+        
+        <div class="form-group">
+            <label>1. Nama Kontak / Grup</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="groupName" placeholder="Nama Header WA">
+                <button onclick="updateHeader()">Update Header</button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>2. Penanda Waktu (Divider)</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="dividerText" placeholder="Contoh: Hari ini">
+                <button onclick="addDivider()">Insert</button>
+            </div>
+        </div>
+
+        <div class="form-group" style="border-left: 4px solid #4CAF50;">
+            <label>3. Tambah Percakapan</label>
+            <select id="chatPos" style="margin-bottom: 10px;">
+                <option value="right">Kanan (Karakter Utama)</option>
+                <option value="left">Kiri (Lawan Bicara)</option>
+            </select>
+            <input type="text" id="chatName" placeholder="Nama Pengirim (Opsional)" style="margin-bottom: 10px;">
+            <textarea id="chatMsg" placeholder="Ketik pesan di sini..."></textarea>
+            <button style="width: 100%; margin-top: 10px; background: #4CAF50;" onclick="addMessage()">Kirim Pesan</button>
+        </div>
+    </div>
+
+    <!-- KOLOM KANAN: PREVIEW -->
+    <div class="column col-right">
+        <h2>Preview IG Post (Rasio 4:5)</h2>
+        <div class="capture-area" id="captureArea">
+            <div class="wa-header">
+                <div class="wa-avatar"></div>
+                <div class="wa-name" id="displayGroupName">Pilih Chapter</div>
+            </div>
+            <div class="chat-messages" id="chatBox"></div>
+            <div class="wa-footer">
+                <div class="wa-input-fake">Ketik pesan...</div>
+                <div style="width: 30px; height: 30px; background: #075e54; border-radius: 50%;"></div>
+            </div>
+        </div>
+        <button style="margin-top: 20px; font-size: 1rem;" onclick="downloadImage()">📸 Download Scene Ini</button>
+    </div>
+
+    <script>
+        // --- SISTEM DATABASE LOKAL (localStorage) ---
+        let appData = JSON.parse(localStorage.getItem('fakeChatDB')) || [];
+        let activeProjId = null;
+        let activeChapId = null;
+
+        // Data bawaan untuk pengguna baru (Template Wattpad/AU Style)
+        if (appData.length === 0) {
+            appData = [{
+                id: Date.now().toString(),
+                name: "AU: Rahasia SMA Garuda",
+                chapters: [{
+                    id: "chap1",
+                    name: "Scene 1: Rapat OSIS",
+                    headerName: "Grup Inti OSIS",
+                    messages: [
+                        { type: 'divider', text: 'Hari ini' },
+                        { type: 'left', name: 'Ketos Galak', text: 'Semua udah kumpul di ruang sekretariat?' },
+                        { type: 'right', name: '', text: 'OTW kak, lima menit lagi sampai.' }
+                    ]
+                }]
+            }];
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem('fakeChatDB', JSON.stringify(appData));
+        }
+
+        function generateId() { return Date.now().toString() + Math.random().toString(36).substr(2, 5); }
+
+        // --- RENDER MENU KIRI ---
+        function renderMenu() {
+            const container = document.getElementById('projectContainer');
+            container.innerHTML = '';
+
+            appData.forEach((proj, pIndex) => {
+                const projDiv = document.createElement('div');
+                projDiv.className = 'project-item';
+                
+                let chaptersHTML = '';
+                proj.chapters.forEach((chap, cIndex) => {
+                    const isActive = (chap.id === activeChapId) ? 'active' : '';
+                    chaptersHTML += `
+                        <div class="chapter-item ${isActive}" onclick="openChapter('${proj.id}', '${chap.id}')">
+                            <span>📄 ${chap.name}</span>
+                            <div>
+                                <button class="action-btn" onclick="editChapter(event, '${proj.id}', '${chap.id}')">✏️</button>
+                                <button class="action-btn btn-red" onclick="deleteChapter(event, '${proj.id}', '${chap.id}')">❌</button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                projDiv.innerHTML = `
+                    <div class="project-header">
+                        <span>📁 ${proj.name}</span>
+                        <div>
+                            <button class="action-btn" onclick="addChapter('${proj.id}')">+ Chapter</button>
+                            <button class="action-btn btn-red" onclick="deleteProject('${proj.id}')">❌</button>
+                        </div>
+                    </div>
+                    <div class="chapter-list">
+                        ${chaptersHTML}
+                    </div>
+                `;
+                container.appendChild(projDiv);
+            });
+        }
+
+        // --- FUNGSI CRUD PROYEK & CHAPTER ---
+        function addProject() {
+            const name = prompt("Masukkan nama proyek baru:");
+            if (name) { appData.push({ id: generateId(), name: name, chapters: [] }); saveData(); renderMenu(); }
+        }
+
+        function deleteProject(pId) {
+            if(confirm("Hapus proyek ini beserta semua isinya?")) {
+                appData = appData.filter(p => p.id !== pId);
+                if(activeProjId === pId) { activeProjId = null; activeChapId = null; updateEditorState(); }
+                saveData(); renderMenu();
+            }
+        }
+
+        function addChapter(pId) {
+            const name = prompt("Masukkan nama chapter/scene:");
+            if (name) {
+                const proj = appData.find(p => p.id === pId);
+                proj.chapters.push({ id: generateId(), name: name, headerName: "Kontak Baru", messages: [] });
+                saveData(); renderMenu();
+            }
+        }
+
+        function editChapter(event, pId, cId) {
+            event.stopPropagation(); // Mencegah chapter terbuka saat diklik tombol edit
+            const proj = appData.find(p => p.id === pId);
+            const chap = proj.chapters.find(c => c.id === cId);
+            const newName = prompt("Ubah nama chapter:", chap.name);
+            if(newName) { chap.name = newName; saveData(); renderMenu(); }
+        }
+
+        function deleteChapter(event, pId, cId) {
+            event.stopPropagation();
+            if(confirm("Hapus chapter ini?")) {
+                const proj = appData.find(p => p.id === pId);
+                proj.chapters = proj.chapters.filter(c => c.id !== cId);
+                if(activeChapId === cId) { activeProjId = null; activeChapId = null; updateEditorState(); }
+                saveData(); renderMenu();
+            }
+        }
+
+        // --- FUNGSI EDITOR & PREVIEW ---
+        function openChapter(pId, cId) {
+            activeProjId = pId; activeChapId = cId;
+            updateEditorState();
+            renderMenu(); // Update status active
+            renderChat();
+        }
+
+        function updateEditorState() {
+            const overlay = document.getElementById('editorOverlay');
+            if(activeChapId) {
+                overlay.style.display = 'none';
+                const chap = getActiveChapter();
+                document.getElementById('groupName').value = chap.headerName;
+                document.getElementById('displayGroupName').innerText = chap.headerName;
+            } else {
+                overlay.style.display = 'flex';
+                document.getElementById('chatBox').innerHTML = '';
+            }
+        }
+
+        function getActiveChapter() {
+            if(!activeProjId || !activeChapId) return null;
+            return appData.find(p => p.id === activeProjId).chapters.find(c => c.id === activeChapId);
+        }
+
+        function updateHeader() {
+            const chap = getActiveChapter();
+            if(!chap) return;
+            const newName = document.getElementById('groupName').value;
+            chap.headerName = newName;
+            document.getElementById('displayGroupName').innerText = newName;
+            saveData();
+        }
+
+        function renderChat() {
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML = '';
+            const chap = getActiveChapter();
+            if(!chap) return;
+
+            chap.messages.forEach(msg => {
+                if(msg.type === 'divider') {
+                    const div = document.createElement('div');
+                    div.className = 'chat-divider'; div.innerText = msg.text;
+                    chatBox.appendChild(div);
+                } else {
+                    const bubble = document.createElement('div');
+                    bubble.className = `bubble ${msg.type}`;
+                    let content = '';
+                    if (msg.name) content += `<div class="sender-name">${msg.name}</div>`;
+                    content += msg.text.replace(/\n/g, '<br>');
+                    bubble.innerHTML = content;
+                    chatBox.appendChild(bubble);
+                }
+            });
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function addDivider() {
+            const chap = getActiveChapter(); if(!chap) return;
+            const text = document.getElementById('dividerText').value;
+            if (text.trim() === '') return;
+            chap.messages.push({ type: 'divider', text: text });
+            document.getElementById('dividerText').value = '';
+            saveData(); renderChat();
+        }
+
+        function addMessage() {
+            const chap = getActiveChapter(); if(!chap) return;
+            const pos = document.getElementById('chatPos').value;
+            const name = document.getElementById('chatName').value;
+            const msg = document.getElementById('chatMsg').value;
+
+            if (msg.trim() === '') return; 
+            chap.messages.push({ type: pos, name: name.trim(), text: msg });
+            
+            document.getElementById('chatMsg').value = '';
+            saveData(); renderChat();
+        }
+
+        function clearChat() {
+            const chap = getActiveChapter(); if(!chap) return;
+            if(confirm("Yakin ingin menghapus semua pesan di chapter ini?")) {
+                chap.messages = [];
+                saveData(); renderChat();
+            }
+        }
+
+        function downloadImage() {
+            if(!activeChapId) { alert("Pilih chapter dulu!"); return; }
+            const captureArea = document.getElementById('captureArea');
+            const chatBox = document.getElementById('chatBox');
+            
+            const originalOverflow = chatBox.style.overflowY;
+            chatBox.style.overflowY = 'hidden';
+
+            html2canvas(captureArea, { scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `AU_${getActiveChapter().name.replace(/\s+/g, '_')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                chatBox.style.overflowY = originalOverflow || 'auto';
+            });
+        }
+
+        // Inisialisasi awal
+        renderMenu();
+        updateEditorState();
+    </script>
+    <script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker aktif!', reg))
+                .catch(err => console.log('Service Worker gagal:', err));
+        });
+    }
+</script>
+</body>
+</html>
